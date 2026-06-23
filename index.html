@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coin Rush Ranking Edition</title>
+
+<style>
+*{
+    box-sizing:border-box;
+}
+
+body{
+    margin:0;
+    overflow:hidden;
+    font-family:Arial,sans-serif;
+    background:linear-gradient(to bottom,#87CEEB,#ffffff);
+    user-select:none;
+}
+
+#score{
+    position:fixed;
+    top:20px;
+    left:20px;
+    font-size:32px;
+    font-weight:bold;
+    color:#222;
+    z-index:100;
+}
+
+.coin{
+    position:absolute;
+    width:80px;
+    height:80px;
+    border-radius:50%;
+    background:radial-gradient(circle at 30% 30%,#fff7a0,#ffd700);
+    border:4px solid #ff9800;
+    cursor:pointer;
+    box-shadow:
+        0 0 15px rgba(255,215,0,.8),
+        inset 0 0 10px rgba(255,255,255,.8);
+}
+
+.plusOne{
+    position:absolute;
+    color:#ffb300;
+    font-size:32px;
+    font-weight:bold;
+    text-shadow:0 0 10px white;
+    pointer-events:none;
+    animation:floatText .8s forwards;
+    z-index:999;
+}
+
+.particle{
+    position:absolute;
+    width:10px;
+    height:10px;
+    border-radius:50%;
+    background:gold;
+    pointer-events:none;
+}
+
+.scoreEffect{
+    animation:scoreBounce .25s;
+}
+
+#gameover{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.75);
+    color:white;
+    z-index:1000;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    gap:20px;
+    padding:20px;
+}
+
+#finalScore{
+    font-size:48px;
+    font-weight:bold;
+}
+
+#ranking{
+    background:white;
+    color:black;
+    border-radius:12px;
+    width:340px;
+    max-width:95%;
+    overflow:hidden;
+    box-shadow:0 5px 20px rgba(0,0,0,.3);
+}
+
+.rankRow{
+    display:flex;
+    justify-content:space-between;
+    padding:10px 15px;
+    border-bottom:1px solid #ddd;
+}
+
+.rankRow:last-child{
+    border-bottom:none;
+}
+
+.me{
+    background:#ffe082;
+    font-weight:bold;
+}
+
+button{
+    border:none;
+    padding:15px 35px;
+    font-size:22px;
+    border-radius:12px;
+    background:#ffd700;
+    cursor:pointer;
+}
+
+button:hover{
+    transform:scale(1.05);
+}
+
+@keyframes pop{
+    0%{
+        transform:scale(1);
+        opacity:1;
+    }
+    50%{
+        transform:scale(1.5);
+    }
+    100%{
+        transform:scale(0);
+        opacity:0;
+    }
+}
+
+@keyframes floatText{
+    from{
+        opacity:1;
+        transform:translateY(0);
+    }
+    to{
+        opacity:0;
+        transform:translateY(-60px);
+    }
+}
+
+@keyframes scoreBounce{
+    0%{transform:scale(1);}
+    50%{transform:scale(1.3);}
+    100%{transform:scale(1);}
+}
+</style>
+</head>
+
+<body>
+
+<div id="score">Score: 0 | Time: 15</div>
+
+<div id="gameover">
+    <div id="finalScore"></div>
+
+    <h2>🏆 世界ランキング</h2>
+
+    <div id="ranking"></div>
+
+    <button onclick="restart()">もう一回遊ぶ</button>
+</div>
+
+<script>
+let score = 0;
+let timeLeft = 15;
+let gameRunning = true;
+
+const scoreEl = document.getElementById("score");
+
+function createParticles(x,y){
+
+    for(let i=0;i<10;i++){
+
+        const p=document.createElement("div");
+        p.className="particle";
+
+        p.style.left=x+"px";
+        p.style.top=y+"px";
+
+        document.body.appendChild(p);
+
+        const angle=Math.random()*Math.PI*2;
+        const distance=40+Math.random()*50;
+
+        p.animate([
+            {
+                transform:"translate(0,0) scale(1)",
+                opacity:1
+            },
+            {
+                transform:`translate(
+                    ${Math.cos(angle)*distance}px,
+                    ${Math.sin(angle)*distance}px
+                ) scale(0)`,
+                opacity:0
+            }
+        ],{
+            duration:500,
+            easing:"ease-out"
+        });
+
+        setTimeout(()=>p.remove(),500);
+    }
+}
+
+function spawnCoin(){
+
+    if(!gameRunning) return;
+
+    const coin=document.createElement("div");
+    coin.className="coin";
+
+    const x=Math.random()*(window.innerWidth-80);
+    const y=Math.random()*(window.innerHeight-120);
+
+    coin.style.left=x+"px";
+    coin.style.top=y+"px";
+
+    coin.onclick=()=>{
+
+        score++;
+
+        scoreEl.textContent=
+            `Score: ${score} | Time: ${timeLeft}`;
+
+        scoreEl.classList.add("scoreEffect");
+
+        setTimeout(()=>{
+            scoreEl.classList.remove("scoreEffect");
+        },250);
+
+        const plus=document.createElement("div");
+        plus.className="plusOne";
+        plus.textContent="+1";
+
+        plus.style.left=x+"px";
+        plus.style.top=y+"px";
+
+        document.body.appendChild(plus);
+
+        setTimeout(()=>{
+            plus.remove();
+        },800);
+
+        createParticles(x+40,y+40);
+
+        coin.style.animation="pop .3s forwards";
+
+        setTimeout(()=>{
+            coin.remove();
+        },300);
+    };
+
+    document.body.appendChild(coin);
+
+    setTimeout(()=>{
+        if(coin.parentNode){
+            coin.remove();
+        }
+    },1200);
+}
+
+function showRanking(){
+
+    const players=[
+        "CoinKing",
+        "LuckyCat",
+        "Dragon",
+        "SpeedTap",
+        "NoobMaster",
+        "Ninja",
+        "ProPlayer"
+    ];
+
+    const ranking=[];
+
+    players.forEach(name=>{
+        ranking.push({
+            name:name,
+            score:Math.floor(Math.random()*30)+10
+        });
+    });
+
+    ranking.push({
+        name:"YOU",
+        score:score
+    });
+
+    ranking.sort((a,b)=>b.score-a.score);
+
+    const container=
+        document.getElementById("ranking");
+
+    container.innerHTML="";
+
+    ranking.forEach((player,index)=>{
+
+        const row=document.createElement("div");
+
+        row.className=
+            "rankRow" +
+            (player.name==="YOU" ? " me" : "");
+
+        row.innerHTML=`
+            <span>${index+1}位 ${player.name}</span>
+            <span>${player.score}</span>
+        `;
+
+        container.appendChild(row);
+    });
+}
+
+const coinSpawner=setInterval(()=>{
+    spawnCoin();
+},500);
+
+const timer=setInterval(()=>{
+
+    if(!gameRunning) return;
+
+    timeLeft--;
+
+    scoreEl.textContent=
+        `Score: ${score} | Time: ${timeLeft}`;
+
+    if(timeLeft<=0){
+
+        gameRunning=false;
+
+        clearInterval(timer);
+        clearInterval(coinSpawner);
+
+        document.getElementById("finalScore").textContent=
+            `最終スコア: ${score}`;
+
+        showRanking();
+
+        document.getElementById("gameover").style.display=
+            "flex";
+    }
+
+},1000);
+
+function restart(){
+    location.reload();
+}
+</script>
+
+</body>
+</html>
